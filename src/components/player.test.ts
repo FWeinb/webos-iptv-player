@@ -35,7 +35,7 @@ vi.mock('../services/storage-service', () => ({
     getLastChannel: vi.fn(() => null), setLastChannel: vi.fn(),
     getLlmConfig: vi.fn(() => ({ enabled: false })),
     getSubtitlePref: vi.fn(), setSubtitlePref: vi.fn(),
-    getAudioPref: vi.fn(), setAudioPref: vi.fn(),
+    getAudioPref: vi.fn(), setAudioPref: vi.fn(), getMergeAudioVariants: vi.fn(() => false),
     setResume: vi.fn(), clearResume: vi.fn(), setCatalogMark: vi.fn(), getResumeList: vi.fn(() => []), getResume: vi.fn(() => null),
     removeWatchlist: vi.fn(),
     getPickedOnlineSub: vi.fn(), setPickedOnlineSub: vi.fn(),
