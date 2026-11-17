@@ -2242,7 +2242,7 @@ export class Player {
   private liveDvrWindow(): DvrWindow | null {
     const v = this.videoEl;
     if (!v || this.catchupInfo) return null;
-    return this.liveDvr.window(v);
+    return this.liveDvr.window(v, this.pipeline.liveWindow());
   }
 
   isLiveDvr(): boolean {
@@ -2812,6 +2812,11 @@ export class Player {
     const win = this.liveDvrWindow();
     if (!win) return;
     if (this.currentChannel) this.liveDvr.rememberWindow(channelKey(this.currentChannel), win.length);
+    // Shaka keeps playback inside its own seek range, and on load it moves to
+    // the live edge only after the element has reported position 0: clamping
+    // that 0 here would start every DVR stream at its oldest point instead
+    const shaka = !!this.pipeline.liveWindow();
+    if (shaka && el.currentTime < win.start) return;
     const pending = this.pendingLiveBehind;
     if (pending) {
       // A start over that came within the window carries on where the
@@ -2822,6 +2827,10 @@ export class Player {
       const target = Math.max(oldestDvrTarget(win), win.end - behind);
       this.pendingSeekTarget = target;
       el.currentTime = target;
+      return;
+    }
+    if (shaka) {
+      this.liveStartPending = false;
       return;
     }
     if (el.currentTime >= win.start) {

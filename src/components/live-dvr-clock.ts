@@ -20,9 +20,13 @@ export class LiveDvrClock {
   // over that comes within it carries on there.
   private lastWindow: { key: string; length: number } | null = null;
 
-  window(el: HTMLVideoElement): DvrWindow | null {
+  window(el: HTMLVideoElement, engineWindow: { start: number; end: number } | null = null): DvrWindow | null {
     const floor = CONFIG.PLAYER.DVR_MIN_WINDOW * (this.kept ? CONFIG.PLAYER.DVR_KEEP_RATIO : 1);
-    const win = dvrWindow(el.seekable, el.duration, floor);
+    // Shaka on webOS 4.x reports a finite duration for live streams; its own
+    // seek range is the DVR window there
+    const win = engineWindow
+      ? dvrWindow({ length: 1, start: () => engineWindow.start, end: () => engineWindow.end }, Infinity, floor)
+      : dvrWindow(el.seekable, el.duration, floor);
     this.kept = !!win;
     return win;
   }
