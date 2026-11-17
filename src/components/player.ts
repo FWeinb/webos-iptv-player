@@ -2323,7 +2323,12 @@ export class Player {
     const v = this.videoEl;
     if (!v || this.catchupInfo) return null;
     const floor = CONFIG.PLAYER.DVR_MIN_WINDOW * (this.dvrKept ? CONFIG.PLAYER.DVR_KEEP_RATIO : 1);
-    const win = dvrWindow(v.seekable, v.duration, floor);
+    // Shaka on webOS 4.x reports a finite duration for live streams; its own
+    // seek range is the DVR window there
+    const engineWindow = this.pipeline.liveWindow();
+    const win = engineWindow
+      ? dvrWindow({ length: 1, start: () => engineWindow.start, end: () => engineWindow.end }, Infinity, floor)
+      : dvrWindow(v.seekable, v.duration, floor);
     this.dvrKept = !!win;
     return win;
   }
@@ -2747,6 +2752,11 @@ export class Player {
     const win = this.liveDvrWindow();
     if (!win) return;
     if (this.currentChannel) this.lastLiveDvr = { key: channelKey(this.currentChannel), length: win.length };
+    // Shaka keeps playback inside its own seek range, and on load it moves to
+    // the live edge only after the element has reported position 0: clamping
+    // that 0 here would start every DVR stream at its oldest point instead
+    const shaka = !!this.pipeline.liveWindow();
+    if (shaka && el.currentTime < win.start) return;
     const pending = this.pendingLiveBehind;
     if (pending) {
       // A start over that came within the window carries on where the
@@ -2757,6 +2767,10 @@ export class Player {
       const target = Math.max(this.oldestDvrTarget(win), win.end - behind);
       this.pendingSeekTarget = target;
       el.currentTime = target;
+      return;
+    }
+    if (shaka) {
+      this.liveStartPending = false;
       return;
     }
     if (el.currentTime >= win.start) {

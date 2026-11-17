@@ -4287,6 +4287,72 @@ describe('Player live DVR', () => {
     expect(live.currentTime).toBe(20 + OLDEST_PAD);
   });
 
+  it('leaves the startup position to Shaka when Shaka supplies the window', () => {
+    // webOS 4.x: Shaka gives a live stream a finite duration, so the window
+    // comes from Shaka and the element still reports 0 before Shaka seeks live
+    const { video: v2 } = fakeLiveVideo(0, 0, 0);
+    Object.defineProperty(v2, 'duration', { value: 2 ** 32 });
+    player.init(v2);
+    player.play(0);
+    const pipeline = (player as unknown as {
+      pipeline: { liveWindow(): { start: number; end: number } | null };
+    }).pipeline;
+    vi.spyOn(pipeline, 'liveWindow').mockReturnValue({ start: 1000, end: 3200 });
+
+    v2.dispatchEvent(new Event('progress'));
+    v2.dispatchEvent(new Event('timeupdate'));
+    expect(v2.currentTime).toBe(0);
+
+    expect(player.canSeek()).toBe(true);
+    player.handleAction('fast_forward');
+    expect(v2.currentTime).toBe(3200 - PAD);
+  });
+
+  it('carries a start over on in Shaka\'s window once Shaka has seeked live', () => {
+    const { video: v2 } = fakeLiveVideo(0, 0, 0);
+    Object.defineProperty(v2, 'duration', { value: 2 ** 32 });
+    player.init(v2);
+    player.play(0);
+    const internals = player as unknown as {
+      pipeline: { liveWindow(): { start: number; end: number } | null };
+      pendingLiveBehind: { behind: number; at: number } | null;
+      lastLiveDvr: { length: number } | null;
+      liveStartPending: boolean;
+    };
+    vi.spyOn(internals.pipeline, 'liveWindow').mockReturnValue({ start: 1000, end: 3200 });
+    vi.spyOn(Date, 'now').mockReturnValue(5_000_000);
+    internals.pendingLiveBehind = { behind: 50, at: 5_000_000 };
+
+    // Shaka's own start seek has not landed yet: nothing moves
+    v2.dispatchEvent(new Event('timeupdate'));
+    expect(v2.currentTime).toBe(0);
+    expect(internals.pendingLiveBehind).not.toBeNull();
+    // the window is still known, so a later start over can come within it
+    expect(internals.lastLiveDvr).toMatchObject({ length: 2200 });
+
+    v2.currentTime = 3200 - PAD;
+    v2.dispatchEvent(new Event('timeupdate'));
+    expect(v2.currentTime).toBe(3150);
+    expect(internals.pendingLiveBehind).toBeNull();
+    expect(internals.liveStartPending).toBe(false);
+  });
+
+  it('settles the live start once Shaka plays inside its window', () => {
+    const { video: v2 } = fakeLiveVideo(0, 0, 0);
+    Object.defineProperty(v2, 'duration', { value: 2 ** 32 });
+    player.init(v2);
+    player.play(0);
+    const internals = player as unknown as {
+      pipeline: { liveWindow(): { start: number; end: number } | null };
+      liveStartPending: boolean;
+    };
+    vi.spyOn(internals.pipeline, 'liveWindow').mockReturnValue({ start: 1000, end: 3200 });
+    v2.currentTime = 3200 - PAD;
+    v2.dispatchEvent(new Event('timeupdate'));
+    expect(v2.currentTime).toBe(3200 - PAD);
+    expect(internals.liveStartPending).toBe(false);
+  });
+
   it('re-enters the sliding window when a manifest refresh overtakes playback', () => {
     player.handleAction('rewind');
     expect(live.currentTime).toBe(OLDEST_PAD);
