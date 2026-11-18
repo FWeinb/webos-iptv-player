@@ -116,6 +116,7 @@ a new term after review, add a row here.
 | Tidy-up failure (toast) | Couldn’t tidy up channels. Try again. | 无法整理频道，请重试。 |
 | Groups tidy-up creates by genre (only when no existing group is named for the genre, in any language) | the program genre labels (Movie, News, …) | 节目类型标签（电影、新闻…） |
 | Edit toolbar's folded EPG actions (menu button when the toolbar overflows; protocol name, untranslated) | EPG | EPG |
+| Delay before the edge panels open | Pointer edge delay | 指针边缘停留时间 |
 
 ## Rejected wordings
 
