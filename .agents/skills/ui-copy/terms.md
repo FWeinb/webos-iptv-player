@@ -107,6 +107,7 @@ a new term after review, add a row here.
 | First-trailer notice confirm button | Open YouTube | 打开 YouTube |
 | Trailer launch failure (toast) | Couldn't open YouTube. | 无法打开 YouTube。 |
 | Live reconnect unlimited option | Unlimited | 无限制 |
+| Delay before the edge panels open | Pointer edge delay | 指针边缘停留时间 |
 
 ## Rejected wordings
 
