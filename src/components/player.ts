@@ -2773,7 +2773,10 @@ export class Player {
       this.liveStartPending = false;
       return;
     }
-    if (el.currentTime >= win.start) {
+    // A time-shifted stream that reaches back to the program start can open
+    // inside its window, at the oldest point: that start moves to live too
+    const nearEdge = win.end - el.currentTime <= CONFIG.PLAYER.DVR_LIVE_EDGE;
+    if (el.currentTime >= win.start && (!this.liveStartPending || nearEdge)) {
       this.liveStartPending = false;
       return;
     }

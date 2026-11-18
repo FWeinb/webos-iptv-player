@@ -162,7 +162,9 @@ boundaries:
 
 - Tune-in starts at the live edge. A new element sits at media time 0,
   below the window, so the first clamp seeks to the edge, not the oldest
-  point, and logs `event=playback.dvr.start`.
+  point, and logs `event=playback.dvr.start`. A time-shifted stream that
+  reaches back to the program start opens inside its window, more than
+  `DVR_LIVE_EDGE` seconds behind the end, and moves to the edge the same way.
 - Go-to-Live seeks slightly behind `seekable.end`, where media is ready.
 - Rewind stays inside `seekable.start` so the next MPD refresh does not move the
   retained window past the current position.
